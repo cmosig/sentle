@@ -553,19 +553,26 @@ def pad_lonlat_bbox(bbox, pad=STAC_SEARCH_BBOX_PAD):
 
 
 def search_items(provider, collections, datetime, bbox):
-    """Run one STAC item search and return every matching item.
+    """Run one STAC item search per collection and return every matching item.
+
+    One search per collection because Planetary Computer rejects a search over
+    collections served by different backends, such as Sentinel-1 RTC and
+    Sentinel-2 L2A (issue #102).
 
     Items come back as plain ``pystac.Item``s without the link to the client
     that fetched them, so they pickle cheaply into the worker processes.
     """
     catalog = provider.open_catalog()
-    search = catalog.search(
-        collections=list(collections),
-        datetime=datetime,
-        bbox=list(bbox),
-        limit=getattr(provider, "stac_page_size", STAC_SEARCH_PAGE_SIZE),
-    )
-    return [pystac.Item.from_dict(d) for d in search.items_as_dicts()]
+    items = []
+    for collection in collections:
+        search = catalog.search(
+            collections=[collection],
+            datetime=datetime,
+            bbox=list(bbox),
+            limit=getattr(provider, "stac_page_size", STAC_SEARCH_PAGE_SIZE),
+        )
+        items += [pystac.Item.from_dict(d) for d in search.items_as_dicts()]
+    return items
 
 
 def item_time_range(item):
