@@ -410,7 +410,14 @@ class PlanetaryComputerProvider:
         return band
 
     def s2_mgrs_tile(self, item):
-        return item.properties["s2:mgrs_tile"]
+        props = item.properties
+        if "s2:mgrs_tile" in props:
+            return props["s2:mgrs_tile"]
+        # Newer Planetary Computer items carry the STAC mgrs extension instead
+        # of s2:mgrs_tile. Its utm_zone is an int, so zero-pad it to get the
+        # same name as before ("05QKB"): items of one tile are grouped by it.
+        return (f"{int(props['mgrs:utm_zone']):02d}"
+                f"{props['mgrs:latitude_band']}{props['mgrs:grid_square']}")
 
     def s2_processing_baseline(self, item):
         return float(item.properties["s2:processing_baseline"])

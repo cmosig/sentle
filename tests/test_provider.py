@@ -54,6 +54,17 @@ class TestPlanetaryComputer:
         item = _Item(properties={"s2:mgrs_tile": "32TPS"})
         assert self.p.s2_mgrs_tile(item) == "32TPS"
 
+    @pytest.mark.parametrize("zone,band,square,expected", [
+        (32, "T", "PS", "32TPS"),
+        (5, "Q", "KB", "05QKB"),  # single-digit zone is zero-padded
+    ])
+    def test_mgrs_tile_from_mgrs_extension(self, zone, band, square, expected):
+        # newer items have no s2:mgrs_tile (used to raise KeyError)
+        item = _Item(properties={"mgrs:utm_zone": zone,
+                                 "mgrs:latitude_band": band,
+                                 "mgrs:grid_square": square})
+        assert self.p.s2_mgrs_tile(item) == expected
+
     def test_baseline_from_property(self):
         item = _Item(properties={"s2:processing_baseline": "05.10"})
         assert self.p.s2_processing_baseline(item) == 5.10
